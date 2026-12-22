@@ -1,0 +1,6 @@
+{
+  "name": "TsiTo Erneste — Design Graphique & Direction Artistique",
+  "description": "Portfolio dynamique de TsiTo Erneste, designer graphique et directeur artistique indépendant, connecté à Supabase (PostgreSQL, Storage et Auth).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
