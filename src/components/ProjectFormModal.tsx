@@ -14,7 +14,12 @@ import {
   ProjectCategory,
   ProjectInput,
 } from '../types/project';
-import { isSafeImageUrl, uploadPortfolioImage } from '../lib/supabase';
+import {
+  isSafeImageUrl,
+  MAX_UPLOAD_SIZE_LABEL,
+  STORAGE_BUCKET,
+  uploadPortfolioImage,
+} from '../lib/supabase';
 import { SafeImage } from './SafeImage';
 
 interface ProjectFormModalProps {
@@ -233,7 +238,7 @@ export function ProjectFormModal({
               <code className="text-[#f5f5f5] font-mono text-[12px]">
                 portfolio-images
               </code>
-              .
+              . Taille maximale : {MAX_UPLOAD_SIZE_LABEL} Mo par fichier.
             </p>
           </div>
           <button
@@ -358,6 +363,10 @@ export function ProjectFormModal({
                 </label>
               </div>
             </div>
+            <p className="text-[12px] leading-relaxed text-[#888]">
+              Fichiers image JPG, PNG, WebP, GIF ou AVIF · maximum{' '}
+              {MAX_UPLOAD_SIZE_LABEL} Mo par fichier ({STORAGE_BUCKET}).
+            </p>
 
             <div className="relative">
               <LinkIcon

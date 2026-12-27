@@ -1,6 +1,10 @@
 import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { ImagePlus, Loader2, RotateCcw, Trash2, X } from 'lucide-react';
-import { validatePortfolioImageFile } from '../lib/supabase';
+import {
+  MAX_UPLOAD_SIZE_LABEL,
+  STORAGE_BUCKET,
+  validatePortfolioImageFile,
+} from '../lib/supabase';
 import { SafeImage } from './SafeImage';
 
 interface SiteImageSettingsProps {
@@ -114,7 +118,8 @@ function SiteImageControl({
           {title}
         </h3>
         <p className="mt-1 text-[13px] leading-relaxed text-[#a9a9a9]">
-          {description} JPG, PNG, WebP, GIF ou AVIF · 8 Mo maximum.
+          {description} JPG, PNG, WebP, GIF ou AVIF · maximum{' '}
+          {MAX_UPLOAD_SIZE_LABEL} Mo par fichier ({STORAGE_BUCKET}).
         </p>
 
         <input

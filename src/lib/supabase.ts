@@ -1,6 +1,16 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 export const STORAGE_BUCKET = 'portfolio-images';
+const configuredUploadLimit = Number(import.meta.env.VITE_MAX_UPLOAD_SIZE_MB);
+export const MAX_UPLOAD_SIZE_MB =
+  Number.isFinite(configuredUploadLimit) && configuredUploadLimit > 0
+    ? configuredUploadLimit
+    : 50;
+export const MAX_UPLOAD_SIZE_LABEL = MAX_UPLOAD_SIZE_MB.toLocaleString(
+  'fr-FR',
+  { maximumFractionDigits: 2 }
+);
+const MAX_FILE_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024;
 
 const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
 const rawAnonKey =
@@ -61,7 +71,6 @@ const EXTENSION_MAP: Record<string, string> = {
   'image/avif': 'avif',
 };
 
-const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 Mo
 const IMAGE_FOLDERS = new Set(['projects', 'profile', 'about']);
 
 export function validatePortfolioImageFile(file: File): void {
@@ -72,8 +81,22 @@ export function validatePortfolioImageFile(file: File): void {
   }
 
   if (file.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error('Image trop volumineuse (maximum 8 Mo par fichier).');
+    throw new Error(
+      `Image trop volumineuse (maximum ${MAX_UPLOAD_SIZE_LABEL} Mo par fichier pour le bucket ${STORAGE_BUCKET}).`
+    );
   }
+}
+
+function isStorageSizeLimitError(
+  statusCode: string | undefined,
+  message: string
+): boolean {
+  return (
+    statusCode === '413' ||
+    /\b413\b|payload too large|exceeded the maximum allowed size|maximum allowed size|file size exceeds/i.test(
+      message
+    )
+  );
 }
 
 /**
@@ -111,6 +134,13 @@ export async function uploadPortfolioImage(
     });
 
   if (uploadError) {
+    if (
+      isStorageSizeLimitError(uploadError.statusCode, uploadError.message)
+    ) {
+      throw new Error(
+        `Le fichier dépasse la taille maximale autorisée par le bucket ${STORAGE_BUCKET} (maximum configuré côté site : ${MAX_UPLOAD_SIZE_LABEL} Mo par fichier). Vérifiez également la limite définie pour ce bucket dans Supabase.`
+      );
+    }
     throw new Error(`Échec de l’upload : ${uploadError.message}`);
   }
 
