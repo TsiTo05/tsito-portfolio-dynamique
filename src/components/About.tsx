@@ -1,4 +1,3 @@
-import { ABOUT_WORKSPACE_URL } from '../data/previewProjects';
 import { SafeImage } from './SafeImage';
 
 const EXPERTISES = [
@@ -22,7 +21,7 @@ const EXPERTISES = [
   },
 ] as const;
 
-export function About() {
+export function About({ aboutUrl }: { aboutUrl: string | null }) {
   return (
     <section
       id="a-propos"
@@ -90,7 +89,7 @@ export function About() {
             <figure className="w-full max-w-[460px] p-3 bg-[#141414] border border-white/[0.12] rounded-sm lg:rotate-2 transition-transform duration-300 hover:rotate-0">
               <div className="aspect-[4/3] overflow-hidden bg-[#0e0e0e]">
                 <SafeImage
-                  src={ABOUT_WORKSPACE_URL}
+                  src={aboutUrl}
                   alt="Espace de travail de TsiTo Erneste avec nuancier Pantone, épreuves d’affiches et ouvrage de grilles typographiques"
                   fallbackTitle="Atelier de design"
                   className="w-full h-full object-cover saturate-[0.88]"

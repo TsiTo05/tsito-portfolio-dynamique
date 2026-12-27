@@ -14,6 +14,7 @@ import {
   Project,
 } from '../types/project';
 import { SafeImage } from './SafeImage';
+import { SiteImageSettings } from './SiteImageSettings';
 
 interface ProjectsSectionProps {
   projects: Project[];
@@ -26,6 +27,13 @@ interface ProjectsSectionProps {
   isAdmin: boolean;
   adminEmail: string | null;
   isSupabaseConfigured: boolean;
+  avatarUrl: string | null;
+  aboutUrl: string | null;
+  siteSettingsError: string | null;
+  onSaveSiteImage: (
+    image: 'avatar' | 'about',
+    file: File | null
+  ) => Promise<void>;
   onOpenAddModal: () => void;
   onOpenEditModal: (project: Project) => void;
   onOpenDeleteModal: (project: Project) => void;
@@ -44,6 +52,10 @@ export function ProjectsSection({
   isAdmin,
   adminEmail,
   isSupabaseConfigured,
+  avatarUrl,
+  aboutUrl,
+  siteSettingsError,
+  onSaveSiteImage,
   onOpenAddModal,
   onOpenEditModal,
   onOpenDeleteModal,
@@ -113,44 +125,53 @@ export function ProjectsSection({
 
         {/* Admin Toolbar (visible only when signed in via Supabase Auth) */}
         {isAdmin && (
-          <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 py-4 rounded-xl bg-[#141414] border border-[#f04444]/40">
-            <div className="text-[13px] text-[#d4d4d4]">
-              <span className="font-semibold text-[#f5f5f5]">Mode Admin</span>
-              {adminEmail && (
-                <>
-                  <span aria-hidden="true" className="mx-2 text-white/25">
-                    ·
-                  </span>
-                  <span className="text-[#a9a9a9]">{adminEmail}</span>
-                </>
-              )}
-              <span aria-hidden="true" className="mx-2 text-white/25">
-                ·
-              </span>
-              <span className="text-[#a9a9a9] tabular-nums">
-                {projects.length} réalisation{projects.length > 1 ? 's' : ''}
-              </span>
+          <>
+            <div className="mt-8 flex min-w-0 flex-col gap-4 rounded-xl border border-[#f04444]/40 bg-[#141414] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 break-words text-[13px] text-[#d4d4d4]">
+                <span className="font-semibold text-[#f5f5f5]">Mode Admin</span>
+                {adminEmail && (
+                  <>
+                    <span aria-hidden="true" className="mx-2 text-white/25">
+                      ·
+                    </span>
+                    <span className="break-all text-[#a9a9a9]">{adminEmail}</span>
+                  </>
+                )}
+                <span aria-hidden="true" className="mx-2 text-white/25">
+                  ·
+                </span>
+                <span className="text-[#a9a9a9] tabular-nums">
+                  {projects.length} réalisation{projects.length > 1 ? 's' : ''}
+                </span>
+              </div>
+
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onOpenAddModal}
+                  className="inline-flex max-w-full items-center justify-center gap-2 rounded-full bg-[#f04444] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#b92727] cursor-pointer"
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Ajouter une réalisation
+                </button>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-[13px] font-medium text-[#d4d4d4] transition-colors hover:border-[#f04444] hover:text-[#f04444] cursor-pointer"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Se déconnecter
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={onOpenAddModal}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#f04444] hover:bg-[#b92727] text-white text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                Ajouter une réalisation
-              </button>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/15 hover:border-[#f04444] text-[#d4d4d4] hover:text-[#f04444] text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" aria-hidden="true" />
-                Se déconnecter
-              </button>
-            </div>
-          </div>
+            <SiteImageSettings
+              avatarUrl={avatarUrl}
+              aboutUrl={aboutUrl}
+              setupError={siteSettingsError}
+              onSave={onSaveSiteImage}
+            />
+          </>
         )}
 
         {/* Interactive Filter Tabs */}

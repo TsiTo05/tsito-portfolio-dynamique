@@ -5,6 +5,7 @@ import {
   isSupabaseConfigured,
   removePortfolioImagesFromStorage,
   supabase,
+  uploadPortfolioImage,
 } from './lib/supabase';
 import { PREVIEW_PROJECTS } from './data/previewProjects';
 import {
@@ -26,6 +27,11 @@ import { ConfirmDeleteModal } from './components/ConfirmDeleteModal';
 import { SupabaseGuideModal } from './components/SupabaseGuideModal';
 import { ToastContainer } from './components/ToastContainer';
 
+interface SiteImages {
+  avatarUrl: string | null;
+  aboutUrl: string | null;
+}
+
 export default function App() {
   const [activeSection, setActiveSection] = useState('accueil');
   const [activeFilter, setActiveFilter] = useState<FilterCategory>('Tout');
@@ -34,6 +40,13 @@ export default function App() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [siteImages, setSiteImages] = useState<SiteImages>({
+    avatarUrl: null,
+    aboutUrl: null,
+  });
+  const [siteSettingsError, setSiteSettingsError] = useState<string | null>(
+    null
+  );
 
   // Auth state (Supabase Auth)
   const [session, setSession] = useState<Session | null>(null);
@@ -106,6 +119,31 @@ export default function App() {
   useEffect(() => {
     void fetchProjects();
   }, [fetchProjects]);
+
+  const fetchSiteSettings = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    const { data, error: settingsError } = await supabase
+      .from('site_settings')
+      .select('avatar_url, about_url')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (settingsError) {
+      setSiteSettingsError(settingsError.message);
+      return;
+    }
+
+    setSiteImages({
+      avatarUrl: data?.avatar_url ?? null,
+      aboutUrl: data?.about_url ?? null,
+    });
+    setSiteSettingsError(null);
+  }, []);
+
+  useEffect(() => {
+    void fetchSiteSettings();
+  }, [fetchSiteSettings]);
 
   // Listen to Supabase Auth session
   useEffect(() => {
@@ -204,6 +242,95 @@ export default function App() {
     }
   };
 
+  const handleSaveSiteImage = async (
+    image: 'avatar' | 'about',
+    file: File | null
+  ) => {
+    if (!supabase || !isSupabaseConfigured) {
+      throw new Error(
+        'Supabase n’est pas configuré. Renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.'
+      );
+    }
+
+    const { data: currentSettings, error: readError } = await supabase
+      .from('site_settings')
+      .select('avatar_url, about_url')
+      .eq('id', 1)
+      .maybeSingle();
+    if (readError) {
+      throw new Error(`Lecture des photos impossible : ${readError.message}`);
+    }
+
+    const currentImages: SiteImages = {
+      avatarUrl: currentSettings?.avatar_url ?? null,
+      aboutUrl: currentSettings?.about_url ?? null,
+    };
+    const oldUrl =
+      image === 'avatar' ? currentImages.avatarUrl : currentImages.aboutUrl;
+    const uploadedUrl = file
+      ? await uploadPortfolioImage(file, image === 'avatar' ? 'profile' : 'about')
+      : null;
+    const settingColumn = image === 'avatar' ? 'avatar_url' : 'about_url';
+
+    const { error: updateError } = await supabase
+      .from('site_settings')
+      .upsert(
+        {
+          id: 1,
+          [settingColumn]: uploadedUrl,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'id' }
+      );
+
+    if (updateError) {
+      if (uploadedUrl) {
+        try {
+          await removePortfolioImagesFromStorage([uploadedUrl]);
+        } catch (cleanupError) {
+          throw new Error(
+            `Enregistrement impossible : ${updateError.message}. Le nouvel envoi n’a pas pu être nettoyé : ${
+              cleanupError instanceof Error
+                ? cleanupError.message
+                : 'erreur inconnue'
+            }`
+          );
+        }
+      }
+      throw new Error(`Enregistrement impossible : ${updateError.message}`);
+    }
+
+    setSiteImages((current) =>
+      image === 'avatar'
+        ? { ...current, avatarUrl: uploadedUrl }
+        : { ...current, aboutUrl: uploadedUrl }
+    );
+    setSiteSettingsError(null);
+    pushToast(
+      'success',
+      image === 'avatar'
+        ? uploadedUrl
+          ? 'Le portrait du Hero a été mis à jour.'
+          : 'Le portrait du Hero a été réinitialisé.'
+        : uploadedUrl
+          ? 'La photo « À propos » a été mise à jour.'
+          : 'La photo « À propos » a été réinitialisée.'
+    );
+
+    if (oldUrl && oldUrl !== uploadedUrl) {
+      try {
+        await removePortfolioImagesFromStorage([oldUrl]);
+      } catch (cleanupError) {
+        pushToast(
+          'error',
+          cleanupError instanceof Error
+            ? cleanupError.message
+            : 'La photo est enregistrée, mais son ancien fichier n’a pas pu être supprimé.'
+        );
+      }
+    }
+  };
+
   // Delete project in Supabase (+ optional Storage cleanup)
   const handleConfirmDelete = async (
     project: Project,
@@ -274,7 +401,7 @@ export default function App() {
       <Header activeSection={activeSection} />
 
       <main className="flex-1">
-        <Hero />
+        <Hero avatarUrl={siteImages.avatarUrl} />
 
         <ProjectsSection
           projects={projects}
@@ -287,6 +414,10 @@ export default function App() {
           isAdmin={isAdmin}
           adminEmail={adminEmail}
           isSupabaseConfigured={isSupabaseConfigured}
+          avatarUrl={siteImages.avatarUrl}
+          aboutUrl={siteImages.aboutUrl}
+          siteSettingsError={siteSettingsError}
+          onSaveSiteImage={handleSaveSiteImage}
           onOpenAddModal={() => {
             setEditingProject(null);
             setFormModalOpen(true);
@@ -300,7 +431,7 @@ export default function App() {
           onOpenSetupGuide={() => setSetupGuideOpen(true)}
         />
 
-        <About />
+        <About aboutUrl={siteImages.aboutUrl} />
 
         <Contact />
       </main>

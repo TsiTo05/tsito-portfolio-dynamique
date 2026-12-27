@@ -45,6 +45,40 @@ create policy "Modification réservée aux administrateurs"
 create policy "Suppression réservée aux administrateurs"
   on public.projects for delete to authenticated using (true);
 
+-- Paramètres des images de profil et de la section À propos
+create table if not exists public.site_settings (
+  id integer primary key default 1 check (id = 1),
+  avatar_url text,
+  about_url text,
+  updated_at timestamptz not null default now()
+);
+
+insert into public.site_settings (id)
+values (1)
+on conflict (id) do nothing;
+
+revoke all on table public.site_settings from public, anon, authenticated;
+grant select on table public.site_settings to anon, authenticated;
+grant insert, update, delete on table public.site_settings to authenticated;
+
+alter table public.site_settings enable row level security;
+
+drop policy if exists "Lecture publique des paramètres du site" on public.site_settings;
+create policy "Lecture publique des paramètres du site"
+  on public.site_settings for select to anon, authenticated using (true);
+
+drop policy if exists "Création des paramètres réservée aux administrateurs" on public.site_settings;
+create policy "Création des paramètres réservée aux administrateurs"
+  on public.site_settings for insert to authenticated with check (id = 1);
+
+drop policy if exists "Modification des paramètres réservée aux administrateurs" on public.site_settings;
+create policy "Modification des paramètres réservée aux administrateurs"
+  on public.site_settings for update to authenticated using (id = 1) with check (id = 1);
+
+drop policy if exists "Suppression des paramètres réservée aux administrateurs" on public.site_settings;
+create policy "Suppression des paramètres réservée aux administrateurs"
+  on public.site_settings for delete to authenticated using (id = 1);
+
 -- Bucket public de stockage des visuels
 insert into storage.buckets (id, name, public)
 values ('portfolio-images', 'portfolio-images', true)

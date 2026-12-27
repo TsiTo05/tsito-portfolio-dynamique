@@ -77,14 +77,20 @@ export function SupabaseGuideModal({ open, onClose }: SupabaseGuideModalProps) {
             <li>
               Exécutez le script SQL ci-dessous dans{' '}
               <strong className="text-[#f5f5f5]">SQL Editor</strong> de votre
-              projet Supabase pour créer la table{' '}
+              projet Supabase               pour créer les tables{' '}
               <code className="text-[#f5f5f5] font-mono text-[12px]">
                 projects
+              </code>{' '}
+              et{' '}
+              <code className="text-[#f5f5f5] font-mono text-[12px]">
+                site_settings
               </code>
               , le bucket public{' '}
               <code className="text-[#f5f5f5] font-mono text-[12px]">
                 portfolio-images
               </code>{' '}
+              (dossiers <code className="text-[#f5f5f5] font-mono text-[12px]">profile/</code> et{' '}
+              <code className="text-[#f5f5f5] font-mono text-[12px]">about/</code>)
               et les règles RLS.
             </li>
             <li>
