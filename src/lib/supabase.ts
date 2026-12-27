@@ -62,18 +62,9 @@ const EXTENSION_MAP: Record<string, string> = {
 };
 
 const MAX_FILE_SIZE_BYTES = 8 * 1024 * 1024; // 8 Mo
+const IMAGE_FOLDERS = new Set(['projects', 'profile', 'about']);
 
-/**
- * Uploads an image file to the public Supabase Storage bucket `portfolio-images`
- * and returns its public HTTPS URL (never base64).
- */
-export async function uploadPortfolioImage(file: File): Promise<string> {
-  if (!supabase) {
-    throw new Error(
-      'Supabase n’est pas configuré. Renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.'
-    );
-  }
-
+export function validatePortfolioImageFile(file: File): void {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
     throw new Error(
       'Format non pris en charge. Utilisez JPG, PNG, WebP, GIF ou AVIF.'
@@ -83,13 +74,33 @@ export async function uploadPortfolioImage(file: File): Promise<string> {
   if (file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error('Image trop volumineuse (maximum 8 Mo par fichier).');
   }
+}
+
+/**
+ * Uploads an image file to the public Supabase Storage bucket `portfolio-images`
+ * and returns its public HTTPS URL (never base64).
+ */
+export async function uploadPortfolioImage(
+  file: File,
+  folder = 'projects'
+): Promise<string> {
+  if (!supabase) {
+    throw new Error(
+      'Supabase n’est pas configuré. Renseignez VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY.'
+    );
+  }
+
+  if (!IMAGE_FOLDERS.has(folder)) {
+    throw new Error('Dossier de stockage non autorisé.');
+  }
+  validatePortfolioImageFile(file);
 
   const ext = EXTENSION_MAP[file.type] ?? 'jpg';
   const uniqueId =
     typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
       ? crypto.randomUUID()
       : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  const filePath = `projects/${uniqueId}.${ext}`;
+  const filePath = `${folder}/${uniqueId}.${ext}`;
 
   const { error: uploadError } = await supabase.storage
     .from(STORAGE_BUCKET)

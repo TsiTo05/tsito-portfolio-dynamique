@@ -1,11 +1,5 @@
 import { Project } from '../types/project';
 
-export const HERO_PORTRAIT_URL =
-  '/src/assets/images/hero_designer_portrait_1797947975635.jpg';
-
-export const ABOUT_WORKSPACE_URL =
-  '/src/assets/images/about_studio_workspace_1797947977008.jpg';
-
 export const PREVIEW_PROJECTS: Project[] = [
   {
     id: 'preview-aeterna',

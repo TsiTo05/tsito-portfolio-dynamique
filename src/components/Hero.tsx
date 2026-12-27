@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ArrowDownRight } from 'lucide-react';
-import { HERO_PORTRAIT_URL } from '../data/previewProjects';
 import { SafeImage } from './SafeImage';
 
 const ROLES = [
@@ -9,7 +8,7 @@ const ROLES = [
   'Designer d’Identité',
 ] as const;
 
-export function Hero() {
+export function Hero({ avatarUrl }: { avatarUrl: string | null }) {
   const [roleIndex, setRoleIndex] = useState(0);
 
   useEffect(() => {
@@ -35,11 +34,11 @@ export function Hero() {
           <div className="w-[min(370px,78vw)] aspect-square p-3 rounded-full border border-[#f04444]/85 portrait-ring-glow">
             <div className="w-full h-full rounded-full overflow-hidden bg-[#111111]">
               <SafeImage
-                src={HERO_PORTRAIT_URL}
+                src={avatarUrl}
                 alt="Portrait de TsiTo Erneste, designer graphique et directeur artistique"
                 loading="eager"
                 fallbackTitle="TsiTo Erneste"
-                className="w-full h-full object-cover scale-[1.08] grayscale-[12%]"
+                className="w-full h-full object-cover object-top grayscale-[12%]"
               />
             </div>
           </div>
